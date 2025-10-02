@@ -1,0 +1,18 @@
+<resources>
+    <!-- App name shown on the launcher and in system UI -->
+    <string name="app_name">FocusLog</string>
+
+    <!-- Session-related text -->
+    <string name="add_session">Add session</string>
+    <string name="edit_session">Edit session</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Form field labels -->
+    <string name="title">Title</string>
+    <string name="tag">Tag</string>
+    <string name="duration_minutes">Duration (minutes)</string>
+    <string name="notes">Notes</string>
+    <string name="rating">Rating (1–5)</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Night mode theme -->
+    <style name="Theme.Focuslog" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Customize for night mode if desired -->
+        <item name="android:statusBarColor">?attr/colorPrimary</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+    </style>
+
+</resources>
