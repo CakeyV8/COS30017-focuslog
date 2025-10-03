@@ -5,17 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.parth.focuslog.ui.SessionViewModel
@@ -24,7 +24,7 @@ import java.util.Calendar
 @Composable
 fun EditSessionScreen(
     vm: SessionViewModel,
-    sessionId: Long,
+    sessionId: Long?,          // nullable; null means "new"
     onDone: () -> Unit
 ) {
     var title by remember { mutableStateOf("") }
@@ -34,7 +34,9 @@ fun EditSessionScreen(
     var rating by remember { mutableStateOf("4") }
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         OutlinedTextField(
@@ -73,10 +75,11 @@ fun EditSessionScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = {
                 val dur = duration.toIntOrNull() ?: 0
-                val rate = rating.toIntOrNull()?.coerceIn(1, 5) ?: 3
+                val rate = (rating.toIntOrNull() ?: 3).coerceIn(1, 5)
                 val now = Calendar.getInstance().timeInMillis
+
                 vm.addOrUpdate(
-                    id = if (sessionId < 0) null else sessionId,
+                    id = sessionId,              // ✅ nullable is fine
                     title = title,
                     timestamp = now,
                     duration = dur,
