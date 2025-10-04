@@ -63,7 +63,7 @@ fun FocusNavHost(
             }
 
             composable(
-                route = ROUTE_EDIT,
+                route = "edit?id={id}",
                 arguments = listOf(
                     navArgument("id") {
                         type = NavType.LongType
@@ -71,10 +71,10 @@ fun FocusNavHost(
                     }
                 )
             ) { backStackEntry ->
-                val rawId = backStackEntry.arguments?.getLong("id") ?: -1L
+                val id = backStackEntry.arguments?.getLong("id") ?: -1L
                 EditSessionScreen(
-                    vm = vm,
-                    sessionId = if (rawId == -1L) null else rawId,
+                    vm = vm,                                    // <- make sure this is passed
+                    sessionId = if (id == -1L) null else id,
                     onDone = { navController.popBackStack() }
                 )
             }

@@ -24,7 +24,7 @@ import java.util.Calendar
 @Composable
 fun EditSessionScreen(
     vm: SessionViewModel,
-    sessionId: Long?,          // nullable; null means "new"
+    sessionId: Long?,
     onDone: () -> Unit
 ) {
     var title by remember { mutableStateOf("") }
@@ -34,7 +34,7 @@ fun EditSessionScreen(
     var rating by remember { mutableStateOf("4") }
 
     Column(
-        Modifier
+        modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -75,20 +75,26 @@ fun EditSessionScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = {
                 val dur = duration.toIntOrNull() ?: 0
-                val rate = (rating.toIntOrNull() ?: 3).coerceIn(1, 5)
+                val rate = rating.toIntOrNull()?.coerceIn(1, 5) ?: 3
                 val now = Calendar.getInstance().timeInMillis
 
+                val safeTitle = title.trim().ifBlank { "Untitled" }
+                val safeTag = tag.trim()
+                val safeNotes: String? = notes.trim().ifBlank { null }
+
                 vm.addOrUpdate(
-                    id = sessionId,              // ✅ nullable is fine
-                    title = title,
+                    id = sessionId,
+                    title = safeTitle,
                     timestamp = now,
                     duration = dur,
-                    tag = tag,
-                    notes = notes.ifBlank { null },
+                    tag = safeTag,
+                    notes = safeNotes,
                     rating = rate
                 )
                 onDone()
-            }) { Text("Save") }
+            }) {
+                Text("Save")
+            }
 
             OutlinedButton(onClick = onDone) { Text("Cancel") }
         }
