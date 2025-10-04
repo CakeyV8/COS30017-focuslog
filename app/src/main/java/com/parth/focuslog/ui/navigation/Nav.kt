@@ -54,16 +54,22 @@ fun FocusNavHost(
             startDestination = ROUTE_LIST,
             modifier = modifier.padding(paddings)
         ) {
+            // List screen
             composable(ROUTE_LIST) {
                 SessionListScreen(
                     vm = vm,
                     paddings = paddings,
-                    onEdit = { id -> navController.navigate("edit?id=$id") } // use -1 for new
+                    // IMPORTANT: annotate type so the compiler doesn’t “cannot infer type”
+                    onEdit = { id: Long? ->
+                        // -1L means "new"
+                        navController.navigate("edit?id=${id ?: -1L}")
+                    }
                 )
             }
 
+            // Edit screen
             composable(
-                route = "edit?id={id}",
+                route = ROUTE_EDIT,
                 arguments = listOf(
                     navArgument("id") {
                         type = NavType.LongType
@@ -71,10 +77,12 @@ fun FocusNavHost(
                     }
                 )
             ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getLong("id") ?: -1L
+                val raw = backStackEntry.arguments?.getLong("id") ?: -1L
+                val sessionId: Long? = if (raw == -1L) null else raw
+
                 EditSessionScreen(
-                    vm = vm,                                    // <- make sure this is passed
-                    sessionId = if (id == -1L) null else id,
+                    vm = vm,
+                    sessionId = sessionId,
                     onDone = { navController.popBackStack() }
                 )
             }
