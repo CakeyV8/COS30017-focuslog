@@ -29,17 +29,34 @@ import com.parth.focuslog.ui.SessionViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
+/**
+ * Screen for creating a new study session or editing an existing one.
+ *
+ * Core ideas demonstrated:
+ * • Reactive state: UI fields are backed by Compose state and recompose on change.
+ * • ViewModel interaction: On Save, we delegate persistence to [SessionViewModel.addOrUpdate].
+ * • Single-source-of-truth: When editing, initial form values come from the current session
+ *   pulled from the ViewModel's StateFlow.
+ *
+ * @param vm        Shared ViewModel providing session data + CRUD functions.
+ * @param sessionId If non-null, this screen loads that session for editing; otherwise creates new.
+ * @param onDone    Callback to navigate back after save or cancel.
+ */
 @Composable
 fun EditSessionScreen(
     vm: SessionViewModel,
     sessionId: Long?,
     onDone: () -> Unit
 ) {
+    // Collect all sessions and look up the current one if editing.
+    // Using remember ensures we only re-search when inputs change.
     val sessions by vm.sessions.collectAsState(initial = emptyList())
     val existing = remember(sessions, sessionId) {
         sessions.firstOrNull { it.id == sessionId }
     }
 
+    // --- Form state ---
+    // rememberSaveable keeps values across configuration changes (e.g., rotation).
     var title by rememberSaveable(existing?.id) { mutableStateOf(existing?.title.orEmpty()) }
     var tag by rememberSaveable(existing?.id) { mutableStateOf(existing?.tag.orEmpty()) }
     var minutesText by rememberSaveable(existing?.id) {
@@ -48,25 +65,31 @@ fun EditSessionScreen(
     var rating by rememberSaveable(existing?.id) { mutableStateOf((existing?.rating ?: 3).coerceIn(1, 5)) }
     var notes by rememberSaveable(existing?.id) { mutableStateOf(existing?.notes.orEmpty()) }
 
+    // Coroutine scope for calling suspend functions on user actions.
     val scope = rememberCoroutineScope()
-    val saveEnabled = title.isNotBlank() || notes.isNotBlank() || tag.isNotBlank() || (minutesText.toIntOrNull() ?: 0) > 0
+
+    // Simple validation: enable Save only if the form isn't entirely empty.
+    val saveEnabled =
+        title.isNotBlank() || notes.isNotBlank() || tag.isNotBlank() || (minutesText.toIntOrNull() ?: 0) > 0
 
     Scaffold(
         topBar = {
+            // Top app bar with contextual title, Back and Save actions.
             CenterAlignedTopAppBar(
                 title = { Text(if (existing == null) "New Session" else "Edit Session") },
                 navigationIcon = {
-                    IconButton(onClick = onDone) {
+                    IconButton(onClick = onDone) { // Cancel/back without saving
                         Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
+                    // "Save" in the top bar mirrors the bottom "Save" button.
                     IconButton(
                         onClick = {
                             scope.launch {
                                 val mins = minutesText.toIntOrNull() ?: 0
                                 vm.addOrUpdate(
-                                    id = existing?.id,
+                                    id = existing?.id,                                  // null => insert, otherwise update
                                     title = title.trim(),
                                     timestamp = existing?.timestamp ?: System.currentTimeMillis(),
                                     duration = max(0, mins),
@@ -85,6 +108,7 @@ fun EditSessionScreen(
             )
         }
     ) { inner ->
+        // Scrollable column so the form remains usable on small screens/IME up.
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -93,6 +117,7 @@ fun EditSessionScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Simple brand/header text
             Text(
                 text = "FocusLog",
                 style = MaterialTheme.typography.headlineSmall,
@@ -100,9 +125,11 @@ fun EditSessionScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // Card wrapper gives elevation/shape around the form fields.
             ElevatedCard(elevation = CardDefaults.elevatedCardElevation(2.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
+                    // Title field
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
@@ -112,6 +139,7 @@ fun EditSessionScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // Tag field with label icon
                     OutlinedTextField(
                         value = tag,
                         onValueChange = { tag = it },
@@ -122,6 +150,7 @@ fun EditSessionScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // Duration in minutes; input restricted to digits (up to 4 chars).
                     OutlinedTextField(
                         value = minutesText,
                         onValueChange = { minutesText = it.filter { ch -> ch.isDigit() }.take(4) },
@@ -136,11 +165,13 @@ fun EditSessionScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // Rating selector: interactive row of stars.
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Rating", style = MaterialTheme.typography.labelLarge)
                         StarChooser(rating = rating, onChange = { rating = it })
                     }
 
+                    // Notes (multiline). Hitting IME Done triggers a save.
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
@@ -169,6 +200,7 @@ fun EditSessionScreen(
                 }
             }
 
+            // Bottom action row mirrors the top-bar Save/Cancel.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -200,14 +232,19 @@ fun EditSessionScreen(
                 OutlinedButton(
                     onClick = onDone,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text("Cancel")
-                }
+                ) { Text("Cancel") }
             }
         }
     }
 }
 
+/**
+ * Displays an interactive row of stars for choosing a rating.
+ *
+ * @param rating   Current rating value (1..maxStars).
+ * @param onChange Callback when the user selects a star (1-based index).
+ * @param maxStars Number of stars shown (default: 5).
+ */
 @Composable
 private fun StarChooser(
     rating: Int,
@@ -229,6 +266,7 @@ private fun StarChooser(
                 )
             }
         }
+        // Show numeric rating for accessibility/clarity.
         Text("$rating / $maxStars", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
